@@ -1,0 +1,23 @@
+{
+  "name": "@kawausosdk/telegram",
+  "version": "0.1.0",
+  "description": "Telegram (grammY) helpers for Kawauso private payments and Mini App checkouts.",
+  "license": "MIT",
+  "homepage": "https://kawauso.app",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "package.json"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@kawausosdk/sdk": "workspace:*",
+    "grammy": "^1.30.0"
+  },
+  "devDependencies": {
+    "@kawauso/tsconfig": "workspace:*",
+    "typescript": "^5.7.0"
+  }
+}

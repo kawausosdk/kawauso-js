@@ -1,0 +1,24 @@
+{
+  "name": "@kawausosdk/mcp",
+  "version": "0.1.0",
+  "description": "Model Context Protocol (MCP) server for Kawauso private payments and checkout links.",
+  "license": "MIT",
+  "homepage": "https://kawauso.app",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "package.json"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.25.0",
+    "@kawausosdk/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@kawauso/tsconfig": "workspace:*",
+    "typescript": "^5.7.0"
+  }
+}
