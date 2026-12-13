@@ -477,6 +477,49 @@ test("createCheckoutLink auto-maps receiveCoin and expiry into a /pay#<b64u> URL
   });
   assert.equal(fromClient.fragment.destination, "8EnvPayoutXmr");
   assert.ok(fromClient.url.startsWith("https://api.kawauso.cash/pay#"));
+
+  // Universal CheckoutTheme mapping into fragment keys
+  const themed = createCheckoutLink({
+    baseUrl: "https://kawauso.app",
+    destination: "8ThemedXmrSubaddress",
+    amount: "42.00",
+    receiveCoin: "XMR",
+    nowUnix: now,
+    theme: {
+      title: "Acme VPN Pro",
+      brand: "Acme Privacy",
+      accent: "#38a5ff",
+      bgMode: "solid",
+      bgColor: "#0f172a",
+      bgUrl: "https://cdn.acme.example/bg.webp",
+      borderColor: "#2b5680",
+      avatarUrl: "https://cdn.acme.example/logo.png",
+      successTitle: "License Activated",
+      successSubtitle: "Your key is ready.",
+    },
+  });
+  const decodedTheme = decodeCheckoutFragment(themed.url.split("#")[1]);
+  assert.equal(decodedTheme.t, "Acme VPN Pro");
+  assert.equal(decodedTheme.bn, "Acme Privacy");
+  assert.equal(decodedTheme.ac, "#38a5ff");
+  assert.equal(decodedTheme.bgMode, "solid");
+  assert.equal(decodedTheme.bgColor, "#0f172a");
+  assert.equal(decodedTheme.bg, "https://cdn.acme.example/bg.webp");
+  assert.equal(decodedTheme.borderColor, "#2b5680");
+  assert.equal(decodedTheme.av, "https://cdn.acme.example/logo.png");
+  assert.equal(decodedTheme.okTitle, "License Activated");
+  assert.equal(decodedTheme.okSub, "Your key is ready.");
+
+  assert.throws(
+    () =>
+      createCheckoutLink({
+        destination: "8ThemedXmrSubaddress",
+        amount: "1",
+        receiveCoin: "XMR",
+        theme: { bgMode: "invalid" },
+      }),
+    /Unsupported theme\.bgMode/,
+  );
 });
 
 test("createPayment enforces Deep Pool disclosure acknowledgment and propagates freeze-proof fields", async () => {

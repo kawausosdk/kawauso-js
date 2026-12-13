@@ -42,6 +42,8 @@ export interface AuthVerifyResponse {
   expires_at_unix: number;
 }
 
+export type CheckoutBgMode = "scenic" | "solid" | "custom";
+
 export interface CheckoutFragmentPayload {
   destination: string;
   amount: string;
@@ -52,6 +54,16 @@ export interface CheckoutFragmentPayload {
   merchant_sig_hybrid: string;
   mode: ProcessingMode;
   expires_at_unix: number;
+  t?: string;
+  bn?: string;
+  ac?: string;
+  bgMode?: CheckoutBgMode;
+  bgColor?: string;
+  bg?: string;
+  borderColor?: string;
+  av?: string;
+  okTitle?: string;
+  okSub?: string;
 }
 
 export interface QuoteRequest {

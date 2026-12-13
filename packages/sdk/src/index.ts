@@ -7,7 +7,10 @@ export * from "./failover.js";
 export * from "./integrity.js";
 export * from "./offlineFees.js";
 export * from "./payment.js";
+export * from "./privacyPool.js";
 export * from "./railgun.js";
+export * from "./stealth.js";
+export * from "./tranches.js";
 export * from "./webhooks.js";
 import {
   DEFAULT_API_URL,
@@ -52,6 +55,20 @@ import {
   type CreatePaymentRequest,
   type CreatePaymentResult,
 } from "./payment.js";
+import {
+  executeMultiTrancheSwap as runMultiTrancheSwap,
+  type ExecuteMultiTrancheSwapOptions,
+  type MultiTrancheExecutionResult,
+  type TranchePlanRequest,
+  type TranchePlanResponse,
+} from "./tranches.js";
+import type {
+  ShieldFirstPlan,
+  ShieldPlanRequest,
+  VerifiedWithdrawalBundle,
+  WithdrawalProofRequest,
+} from "./privacyPool.js";
+import type { StealthDeriveRequest, StealthDeriveResponse } from "./stealth.js";
 
 import type {
   AuthChallengeRequest,
@@ -254,6 +271,20 @@ export async function solvePowHeader(challenge: string, difficultyBits = DEFAULT
 export type CheckoutReceiveCoin = "XMR" | "ZEC" | "USDC";
 
 const CHECKOUT_RECEIVE_COINS = new Set<CheckoutReceiveCoin>(["XMR", "ZEC", "USDC"]);
+const CHECKOUT_BG_MODES = new Set(["scenic", "solid", "custom"]);
+
+export interface CheckoutTheme {
+  title?: string | undefined;
+  brand?: string | undefined;
+  accent?: string | undefined;
+  bgMode?: "scenic" | "solid" | "custom" | undefined;
+  bgColor?: string | undefined;
+  bgUrl?: string | undefined;
+  borderColor?: string | undefined;
+  avatarUrl?: string | undefined;
+  successTitle?: string | undefined;
+  successSubtitle?: string | undefined;
+}
 
 export interface CreateCheckoutLinkOptions {
   baseUrl?: string | undefined;
@@ -266,11 +297,43 @@ export interface CreateCheckoutLinkOptions {
   merchantPubkeyHybrid?: string | undefined;
   merchantSigHybrid?: string | undefined;
   nowUnix?: number | undefined;
+  theme?: CheckoutTheme | undefined;
 }
 
 export interface CheckoutLinkResult {
   url: string;
   fragment: CheckoutFragmentPayload;
+}
+
+function applyCheckoutTheme(fragment: CheckoutFragmentPayload, theme?: CheckoutTheme): void {
+  if (!theme) return;
+  const setIfNonEmpty = <K extends "t" | "bn" | "ac" | "bgColor" | "bg" | "borderColor" | "av" | "okTitle" | "okSub">(
+    key: K,
+    val: string | undefined,
+  ) => {
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      if (trimmed) fragment[key] = trimmed;
+    }
+  };
+  setIfNonEmpty("t", theme.title);
+  setIfNonEmpty("bn", theme.brand);
+  setIfNonEmpty("ac", theme.accent);
+  if (theme.bgMode !== undefined) {
+    const mode = theme.bgMode.trim();
+    if (mode) {
+      if (!CHECKOUT_BG_MODES.has(mode)) {
+        throw new Error(`Unsupported theme.bgMode: ${String(theme.bgMode)} (expected scenic, solid, or custom)`);
+      }
+      fragment.bgMode = mode as "scenic" | "solid" | "custom";
+    }
+  }
+  setIfNonEmpty("bgColor", theme.bgColor);
+  setIfNonEmpty("bg", theme.bgUrl);
+  setIfNonEmpty("borderColor", theme.borderColor);
+  setIfNonEmpty("av", theme.avatarUrl);
+  setIfNonEmpty("okTitle", theme.successTitle);
+  setIfNonEmpty("okSub", theme.successSubtitle);
 }
 
 /**
@@ -305,6 +368,7 @@ export function createCheckoutLink(options: CreateCheckoutLinkOptions): Checkout
     mode,
     expires_at_unix: Math.floor(nowUnix) + Math.floor(expiresInSecs),
   };
+  applyCheckoutTheme(fragment, options.theme);
   const cleanBase = options.baseUrl && options.baseUrl.trim() !== ""
     ? validateBaseUrl(options.baseUrl, true)
     : "";
@@ -881,6 +945,48 @@ export class KawausoClient {
 
   getStatus(id: string): Promise<SwapStatusResponse> {
     return this.request(`/v1/status/${encodeURIComponent(id)}`, { method: "GET" }, true, true);
+  }
+
+  planMultiTrancheSwap(req: TranchePlanRequest): Promise<TranchePlanResponse> {
+    return this.request<TranchePlanResponse>(
+      "/v1/swaps/tranches/plan",
+      { method: "POST", body: JSON.stringify(req) },
+      true,
+      false,
+    );
+  }
+
+  planShieldFirstDeposit(req: ShieldPlanRequest): Promise<ShieldFirstPlan> {
+    return this.request<ShieldFirstPlan>(
+      "/v1/privacy-pool/shield-plan",
+      { method: "POST", body: JSON.stringify(req) },
+      true,
+      false,
+    );
+  }
+
+  verifyPrivacyPoolWithdrawal(req: WithdrawalProofRequest): Promise<VerifiedWithdrawalBundle> {
+    return this.request<VerifiedWithdrawalBundle>(
+      "/v1/privacy-pool/verify-withdrawal",
+      { method: "POST", body: JSON.stringify(req) },
+      false,
+      false,
+    );
+  }
+
+  deriveStealthAddress(req: StealthDeriveRequest): Promise<StealthDeriveResponse> {
+    return this.request<StealthDeriveResponse>(
+      "/v1/stealth/derive",
+      { method: "POST", body: JSON.stringify(req) },
+      true,
+      false,
+    );
+  }
+
+  executeMultiTrancheSwap(
+    options: Omit<ExecuteMultiTrancheSwapOptions, "client">,
+  ): Promise<MultiTrancheExecutionResult> {
+    return runMultiTrancheSwap({ ...options, client: this });
   }
 
   relaySidecarWebhook(req: RelayWebhookRequest): Promise<RelayWebhookResponse> {
