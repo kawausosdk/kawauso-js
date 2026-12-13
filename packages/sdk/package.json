@@ -1,13 +1,16 @@
 {
   "name": "@kawausosdk/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Non-custodial private settlement and multi-chain routing SDK for Kawauso.",
   "license": "MIT",
   "homepage": "https://kawauso.app",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist", "package.json"],
+  "files": [
+    "dist",
+    "package.json"
+  ],
   "publishConfig": {
     "access": "public"
   },
