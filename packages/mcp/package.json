@@ -25,5 +25,10 @@
   "devDependencies": {
     "@kawauso/tsconfig": "workspace:*",
     "typescript": "^5.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kawausosdk/kawauso-js.git",
+    "directory": "packages/mcp"
   }
 }
