@@ -19,12 +19,17 @@ jobs:
           version: 10
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: "https://registry.npmjs.org"
           cache: pnpm
+      - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
+        run: npm install -g npm@latest
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm -r --if-present build
       - run: pnpm -r --if-present test
-      - run: pnpm --filter "@kawausosdk/*" publish --access public --no-git-checks --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Pack and publish via npm Trusted Publishing (OIDC)
+        run: |
+          for dir in packages/sdk packages/telegram packages/discord packages/mcp; do
+            echo "=== Publishing $dir ==="
+            (cd "$dir" && tgz=$(pnpm pack | tail -n1) && npm publish "$tgz" --provenance --access public && rm -f "$tgz")
+          done
